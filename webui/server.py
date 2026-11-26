@@ -22,6 +22,7 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import workspace as ws  # noqa: E402
 import render_html  # noqa: E402
 import jd_fetch  # noqa: E402
+import stats  # noqa: E402
 
 HOST, PORT = "127.0.0.1", 8765
 LABELS = [
@@ -629,6 +630,10 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/":
                 return self.send(200, (ROOT / "webui/index.html").read_bytes(), "text/html")
+            if path == "/stats":
+                return self.send(200, (ROOT / "webui/stats.html").read_bytes(), "text/html")
+            if path == "/api/stats":
+                return self.json({"apps": stats.applications(list_targets()), "tokens": stats.tokens()})
             if path == "/api/targets":
                 return self.json({"targets": list_targets(), "labels": LABELS, "models": MODELS})
             if m := re.fullmatch(r"/api/jobs/(\w+)", path):
