@@ -630,6 +630,8 @@ class Handler(BaseHTTPRequestHandler):
         try:
             if path == "/":
                 return self.send(200, (ROOT / "webui/index.html").read_bytes(), "text/html")
+            if path == "/how":
+                return self.send(200, (ROOT / "webui/how.html").read_bytes(), "text/html")
             if path == "/stats":
                 return self.send(200, (ROOT / "webui/stats.html").read_bytes(), "text/html")
             if path == "/api/stats":

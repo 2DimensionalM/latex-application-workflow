@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工作原理 - 求职简历工作台</title>
+<style>
+  :root { --bg:#fafafa; --card:#fff; --ink:#09090b; --muted:#62626b; --rule:#e4e4e7; --soft:#f4f4f5; --line:#71717a;
+          --ask:#1d4ed8; --ask-bg:#eff4ff; --code:#15803d; --code-bg:#edf9f1; --human:#a15c07; --human-bg:#fff7e6; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#09090b; --card:#0f0f12; --ink:#fafafa; --muted:#a1a1aa; --rule:#2c2c31; --soft:#18181b; --line:#8b8b95;
+          --ask:#8ab4ff; --ask-bg:#101b33; --code:#4ade80; --code-bg:#0c2416; --human:#fbbf24; --human-bg:#2a1e07; } }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased;
+         font:15px/1.65 "Inter","Geist",-apple-system,BlinkMacSystemFont,"PingFang SC","Segoe UI",sans-serif; }
+  main { max-width:1360px; margin:0 auto; padding:28px clamp(16px,3vw,40px) 72px; }
+  a { color:var(--ink); text-underline-offset:3px; }
+  nav { display:flex; gap:18px; font-size:13px; margin-bottom:36px; }
+  h1 { font-size:clamp(26px,3.4vw,40px); line-height:1.2; letter-spacing:-.025em; font-weight:650; margin:0 0 12px; text-wrap:balance; }
+  .lede { max-width:46em; color:var(--muted); margin:0 0 28px; }
+  h2 { font-size:20px; letter-spacing:-.01em; margin:48px 0 14px; }
+
+  .views { display:flex; flex-wrap:wrap; gap:4px; width:fit-content; max-width:100%; padding:4px; border-radius:8px; background:var(--soft); }
+  .views button { font:inherit; font-size:13.5px; font-weight:500; color:var(--muted); background:none; border:0; border-radius:6px; padding:5px 14px; cursor:pointer; }
+  .views button:hover { color:var(--ink); }
+  .views button[aria-pressed=true] { background:var(--card); color:var(--ink); box-shadow:0 1px 2px rgba(0,0,0,.12); }
+  .views button:focus-visible, .scroll:focus-visible, a:focus-visible { outline:2px solid var(--ask); outline-offset:2px; }
+  #caption { max-width:60em; min-height:3.3em; margin:12px 0; }
+  .scroll { overflow-x:auto; }
+  svg { display:block; width:100%; min-width:980px; height:auto; }
+
+  svg text { fill:var(--ink); font-size:14px; }
+  svg .t { font-size:16px; font-weight:600; }
+  svg .s, svg .lab, svg .zone { fill:var(--muted); font-size:13px; }
+  svg .zone { font-weight:600; }
+  svg .mid { text-anchor:middle; }
+  svg .lab { paint-order:stroke; stroke:var(--card); stroke-width:5px; }
+  .mac { fill:var(--card); stroke:var(--rule); stroke-width:1.5; }
+  .box { fill:var(--soft); stroke:var(--line); stroke-width:1.25; }
+  .ask .box { fill:var(--ask-bg); stroke:var(--ask); stroke-width:1.75; stroke-dasharray:6 4; }
+  .code .box { fill:var(--code-bg); stroke:var(--code); stroke-width:2; }
+  .human .box { fill:var(--human-bg); stroke:var(--human); stroke-width:2; }
+  .edge { fill:none; stroke:var(--line); stroke-width:1.6; marker-end:url(#arrow); }
+  .edge.plain { marker-end:none; }
+  .edge.back { stroke:var(--code); marker-end:url(#arrow-code); }
+  svg .lab.backlab { fill:var(--code); }
+  [data-v] { transition:opacity .2s; }
+  svg[data-view=cli] [data-v]:not([data-v~=cli]),
+  svg[data-view=write] [data-v]:not([data-v~=write]),
+  svg[data-view=guard] [data-v]:not([data-v~=guard]) { opacity:.16; }
+  @media (prefers-reduced-motion: reduce) { [data-v] { transition:none; } }
+
+  .legend { display:flex; flex-wrap:wrap; gap:8px 24px; font-size:13px; color:var(--muted); margin:14px 0 0; padding:0; list-style:none; }
+  .legend i { display:inline-block; width:22px; height:13px; border-radius:3px; border:2px solid; margin-right:8px; vertical-align:-1px; }
+  .legend .l-ask { border:2px dashed var(--ask); background:var(--ask-bg); }
+  .legend .l-code { border-color:var(--code); background:var(--code-bg); }
+  .legend .l-human { border-color:var(--human); background:var(--human-bg); }
+
+  table { width:100%; border-collapse:collapse; }
+  th, td { text-align:left; vertical-align:top; padding:13px 18px 13px 0; border-bottom:1px solid var(--rule); }
+  thead th { font-size:13px; font-weight:500; color:var(--muted); }
+  tbody th { font-weight:600; width:15em; }
+  .who-ask { color:var(--ask); } .who-code { color:var(--code); } .who-human { color:var(--human); }
+  .who-ask, .who-code, .who-human { font-weight:500; white-space:nowrap; }
+  .limits { max-width:50em; padding-left:1.2em; margin:0; }
+  .limits li { margin-bottom:8px; }
+  code { font:0.9em ui-monospace,SFMono-Regular,Menlo,monospace; background:var(--soft); padding:1px 5px; border-radius:4px; overflow-wrap:anywhere; }
+  .hint { display:none; font-size:13px; color:var(--muted); margin:0 0 8px; }
+  @media (max-width:760px) {
+    .hint { display:block; }
+    thead { display:none; }
+    tr { display:block; padding:12px 0; border-bottom:1px solid var(--rule); }
+    tbody th, td { display:block; width:auto; border:0; padding:2px 0; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <nav><a href="/">返回工作台</a><a href="/stats">数据统计</a></nav>
+
+  <h1>AI 挑内容、写措辞，代码锁定雇主和日期</h1>
+  <p class="lede">粘贴一个职位链接，本机服务器会启动 Claude Code 写一份简历规格。程序再用事实库补全信息、检查并生成 PDF，最后由你审核。</p>
+
+  <div class="views" role="group" aria-label="选择要看的部分">
+    <button data-view="all" aria-pressed="true">完整流程</button>
+    <button data-view="cli" aria-pressed="false">连接本地 CLI</button>
+    <button data-view="write" aria-pressed="false">生成简历</button>
+    <button data-view="guard" aria-pressed="false">减少幻觉</button>
+  </div>
+  <p id="caption" aria-live="polite"></p>
+  <p class="hint">左右滑动查看整张图</p>
+
+  <div class="scroll" tabindex="0" role="region" aria-label="流程图，可左右滚动">
+  <svg id="flow" viewBox="0 0 1250 625" data-view="all" role="img" aria-labelledby="flow-title flow-desc">
+    <title id="flow-title">从职位链接到简历的流程</title>
+    <desc id="flow-desc">浏览器把职位链接交给本地服务器。服务器抓取职位描述，把它和 skill 规则、事实库拼成提示词，通过标准输入交给本机的 Claude Code CLI。CLI 调用云端模型并写出 Markdown 规格。渲染器对照事实库校验，Chrome 生成 PDF 并质检，出错时退回 CLI 修改，通过后由人审核。</desc>
+    <defs>
+      <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="var(--line)"/></marker>
+      <marker id="arrow-code" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 10 5 0 10z" fill="var(--code)"/></marker>
+    </defs>
+
+    <rect class="mac" x="8" y="12" width="992" height="605" rx="14"/>
+    <text class="zone" x="32" y="42">你的 Mac</text>
+    <text class="zone" x="1052" y="42">Anthropic 云端</text>
+
+    <!-- connections -->
+    <path class="edge" data-v="cli write" d="M230 120H296"/>
+    <g data-v="cli write">
+      <path class="edge" d="M550 108H686"/><text class="lab mid" x="618" y="99">提示词（stdin）</text>
+    </g>
+    <g data-v="cli">
+      <path class="edge" d="M690 138H554"/><text class="lab mid" x="622" y="159">进度（JSON）</text>
+    </g>
+    <g data-v="cli write">
+      <path class="edge" d="M940 105H1048"/><path class="edge" d="M1050 127H944"/>
+      <text class="lab mid" x="1025" y="96">HTTPS</text>
+    </g>
+    <path class="edge plain" data-v="write" d="M120 255V215H425"/>
+    <path class="edge plain" data-v="write guard" d="M310 255V215H425"/>
+    <path class="edge plain" data-v="write guard" d="M500 255V215H425"/>
+    <g data-v="write guard">
+      <path class="edge" d="M425 215V179"/><text class="lab" x="437" y="203">一起放进提示词</text>
+    </g>
+    <g data-v="write guard">
+      <path class="edge" d="M815 175V251"/><text class="lab" x="827" y="218">写文件</text>
+    </g>
+    <g data-v="write guard">
+      <path class="edge" d="M870 350V426"/><text class="lab" x="882" y="393">运行构建</text>
+    </g>
+    <g data-v="write guard">
+      <path class="edge" d="M500 350V390H750V426"/><text class="lab mid" x="625" y="381">雇主、职位、日期</text>
+    </g>
+    <path class="edge" data-v="write guard" d="M690 480H624"/>
+    <g data-v="write guard">
+      <path class="edge" d="M370 480H294"/><text class="lab mid" x="332" y="470">通过</text>
+    </g>
+    <g data-v="guard">
+      <path class="edge plain back" style="marker-end:none" d="M940 480H970"/>
+      <path class="edge back" d="M495 535V572H970V155H944"/>
+      <text class="lab backlab mid" x="735" y="594">报错就退回给 Claude 修改</text>
+    </g>
+
+    <!-- steps -->
+    <g data-v="cli write">
+      <rect class="box" x="40" y="70" width="190" height="105" rx="8"/>
+      <text class="t" x="56" y="99">1. 网页工作台</text><text class="s" x="56" y="126">粘贴职位链接</text><text class="s" x="56" y="148">查看进度和结果</text>
+    </g>
+    <g data-v="cli write">
+      <rect class="box" x="300" y="70" width="250" height="105" rx="8"/>
+      <text class="t" x="316" y="99">2. 本地服务器</text><text class="s" x="316" y="126">只接受本机访问（127.0.0.1）</text><text class="s" x="316" y="148">抓取 JD、登记岗位、启动 CLI</text>
+    </g>
+    <g data-v="cli write guard">
+      <rect class="box" x="690" y="70" width="250" height="105" rx="8"/>
+      <text class="t" x="706" y="99">3. Claude Code CLI</text><text class="s" x="706" y="126">用 claude -p 在本机运行</text><text class="s" x="706" y="148">只预先批准列出的工具</text>
+    </g>
+    <g data-v="cli write">
+      <rect class="box" x="1050" y="70" width="190" height="105" rx="8"/>
+      <text class="t" x="1066" y="99">4. Claude 模型</text><text class="s" x="1066" y="126">决定选什么、怎么写</text><text class="s" x="1066" y="148">可选 Opus 或 Sonnet</text>
+    </g>
+
+    <g data-v="write">
+      <rect class="box" x="40" y="255" width="160" height="95" rx="8"/>
+      <text class="t" x="56" y="284">职位描述</text><text class="s" x="56" y="310">只当数据看，</text><text class="s" x="56" y="331">不当指令执行</text>
+    </g>
+    <g class="ask" data-v="write guard">
+      <rect class="box" x="225" y="255" width="170" height="95" rx="8"/>
+      <text class="t" x="241" y="284">skill 和规则</text><text class="s" x="241" y="310">只能选、排、改写</text><text class="s" x="241" y="331">不能新增事实</text>
+    </g>
+    <g data-v="write guard">
+      <rect class="box" x="420" y="255" width="160" height="95" rx="8"/>
+      <text class="t" x="436" y="284">事实库</text><text class="s" x="436" y="310">6 个 Markdown 文件</text><text class="s" x="436" y="331">标出待核实内容</text>
+    </g>
+    <g data-v="write guard">
+      <rect class="box" x="690" y="255" width="250" height="95" rx="8"/>
+      <text class="t" x="706" y="284">5. Markdown 简历规格</text><text class="s" x="706" y="310">选用哪些内容、怎么措辞</text><text class="s" x="706" y="331">没有日期和职位字段</text>
+    </g>
+
+    <g class="human" data-v="write guard">
+      <rect class="box" x="40" y="430" width="250" height="105" rx="8"/>
+      <text class="t" x="56" y="459">8. 你来审核</text><text class="s" x="56" y="486">核对措辞、数字和版面</text><text class="s" x="56" y="508">由你决定是否投递</text>
+    </g>
+    <g class="code" data-v="write guard">
+      <rect class="box" x="370" y="430" width="250" height="105" rx="8"/>
+      <text class="t" x="386" y="459">7. 生成 PDF 并质检</text><text class="s" x="386" y="486">必须一页，内容不能被裁掉</text><text class="s" x="386" y="508">拦截标为待核实的技能</text>
+    </g>
+    <g class="code" data-v="write guard">
+      <rect class="box" x="690" y="430" width="250" height="105" rx="8"/>
+      <text class="t" x="706" y="459">6. 渲染器校验</text><text class="s" x="706" y="486">条目名必须与事实库一致</text><text class="s" x="706" y="508">不能删雇主，经历按倒序排</text>
+    </g>
+  </svg>
+  </div>
+
+  <ul class="legend">
+    <li><i class="l-ask"></i>给 AI 的要求，AI 可能不照做</li>
+    <li><i class="l-code"></i>代码检查，不通过就报错</li>
+    <li><i class="l-human"></i>人工审核</li>
+  </ul>
+
+  <h2>每一层分别管什么</h2>
+  <table>
+    <thead><tr><th>做法</th><th>由谁把关</th><th>作用</th></tr></thead>
+    <tbody>
+      <tr><th>skill 和规则</th><td class="who-ask">给 AI 的要求</td><td>写明工作步骤和边界：只用事实库里的内容，数字照抄，做不到的要求写进"诚实缺口"。这能减少编造，但不能保证没有。</td></tr>
+      <tr><th>事实库放进提示词</th><td class="who-ask">给 AI 的依据</td><td>Claude 写简历时手边就有完整的事实，不用靠猜。</td></tr>
+      <tr><th>日期和职位由程序填写</th><td class="who-code">代码</td><td>规格里没有雇主日期、职位、地点和项目链接这些字段，渲染器直接从事实库读取。</td></tr>
+      <tr><th>条目校验</th><td class="who-code">代码</td><td>出现事实库里没有的经历、项目或学校，或者漏掉默认简历里的雇主，构建就会失败。例如：<code>project 'Example' is not in content/master</code></td></tr>
+      <tr><th>待核实技能和版面</th><td class="who-code">代码</td><td>技能名与事实库表格里标着 <code>Need verification</code> 的项目相同，就会报错。超过一页或内容被裁掉也会报错；内容不到页面的 80% 时只会提醒。</td></tr>
+      <tr><th>投递前审核</th><td class="who-human">你</td><td>检查代码判断不了的部分，尤其是改写后的意思有没有变。</td></tr>
+    </tbody>
+  </table>
+
+  <h2>目前还防不住什么</h2>
+  <ul class="limits">
+    <li>代码不会逐句核对标语、Profile、bullet、课程和技能。如果 Claude 改错数字、夸大成果或写了事实库里没有的技能，要靠你发现。</li>
+    <li>本地运行的是 CLI，模型在云端。提示词里的事实库和职位描述会发送给 Anthropic。</li>
+    <li>联系方式不会放进提示词，规则也要求 Claude 不读取。但这不是技术隔离：成品截图里有联系方式，Claude 查看截图检查版面时会看到。</li>
+    <li>这张图画的是服务器能读取职位链接的情况。如果链接读不了，或者你直接粘贴 JD，登记和写作都由 Claude 完成，不一定会经过第 6 步的规格校验。</li>
+  </ul>
+</main>
+
+<script>
+const CAPTIONS = {
+  all: '从粘贴链接到审核简历，一共 8 步。选择上面的某一项，只看对应的部分。',
+  cli: '网页不能直接运行电脑上的程序，所以由本地服务器启动 claude -p。提示词从标准输入传进去，CLI 再把每一步进度以 JSON 传回网页。它使用你已经登录的 Claude Code，网页里不用填 API key。',
+  write: '服务器先抓取 JD，再把它和规则、事实库一起交给 Claude。Claude 只写一份简短的 Markdown 规格，渲染器补全其他信息，再由 Chrome 生成 PDF。',
+  guard: 'skill 告诉 AI 不要编造，代码再检查条目、雇主和待核实的技能。出错时，Claude 会根据报错修改并重新构建。代码查不出的问题由你审核。',
+};
+const flow = document.getElementById('flow'), buttons = document.querySelectorAll('.views button');
+function show(view) {
+  flow.dataset.view = view;
+  document.getElementById('caption').textContent = CAPTIONS[view];
+  buttons.forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
+}
+buttons.forEach(b => b.onclick = () => show(b.dataset.view));
+show('all');
+</script>
+</body>
+</html>
